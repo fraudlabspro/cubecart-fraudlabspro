@@ -9,7 +9,7 @@ class FraudLabsPro
 		$this->apiKey = $apiKey;
 	}
 
-	public function validate($basket)
+	public function validate($basket, $summary = [])
 	{
 		$quantity = 0;
 
@@ -44,6 +44,7 @@ class FraudLabsPro
 			'ship_state'      => $basket['delivery_address']['state'],
 			'ship_zip_code'   => $basket['delivery_address']['postcode'],
 			'ship_country'    => $basket['delivery_address']['country_iso'],
+			'ship_method'     => $this->getShipMethod($basket, $summary),
 			'email_domain'    => substr($basket['billing_address']['email'], strpos($basket['billing_address']['email'], '@') + 1),
 			'user_phone'      => $basket['billing_address']['phone'],
 			'email_hash'      => $this->hash($basket['billing_address']['email']),
@@ -59,7 +60,7 @@ class FraudLabsPro
 			'amount'          => $basket['total'],
 			'quantity'        => $quantity,
 			'source'          => 'CubeCart-' . CC_VERSION,
-			'source_version'  => '1.7.0',
+			'source_version'  => '1.8.0',
 		];
 
 		if (isset($basket['card_number'])) {
@@ -85,6 +86,31 @@ class FraudLabsPro
 		}
 
 		return true;
+	}
+
+	private function getShipMethod($basket, $summary)
+	{
+		$shipping = (isset($basket['shipping']) && is_array($basket['shipping'])) ? $basket['shipping'] : [];
+
+		$method = implode(' ', [
+			$shipping['name'] ?? '',
+			$shipping['product'] ?? '',
+			$shipping['folder'] ?? '',
+			$shipping['module_folder'] ?? '',
+			$summary['ship_method'] ?? '',
+			$summary['ship_product'] ?? '',
+		]);
+
+		// Match pickup and click-and-collect wording.
+		$method = strtolower(preg_replace('/[^a-z0-9]+/i', ' ', $method));
+
+		foreach (['pickup', 'pick up', 'collect', 'in store', 'instore'] as $keyword) {
+			if (strpos($method, $keyword) !== false) {
+				return 'local_pickup';
+			}
+		}
+
+		return 'standard_delivery';
 	}
 
 	private function getPaymentMode($gateway)

@@ -35,7 +35,7 @@ require_once CC_ROOT_DIR . CC_DS . 'modules' . CC_DS . 'plugins' . CC_DS . 'frau
 $fraudlabs_pro = new FraudLabsPro($settings['api_key']);
 
 // Order failed FarudLabs Pro validation
-if(!$fraudlabs_pro->validate($basket)){
+if(!$fraudlabs_pro->validate($basket, $summary)){
 	$order = Order::getInstance();
 
 	// Mark the order to "Fraudulent"
