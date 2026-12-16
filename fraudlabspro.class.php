@@ -17,7 +17,17 @@ class FraudLabsPro
 
 		foreach ($basket['contents'] as $item) {
 			$quantity += $item['quantity'];
-			$items[] = $item['product_code'] . ':' . $item['quantity'] . ':' . ((!$item['digital']) ? 'physical' : 'downloadable');
+
+			$sku = (isset($item['product_code']) && $item['product_code'] !== '') ? $item['product_code'] : (string) $item['id'];
+			$price = isset($item['total_price_each']) ? $item['total_price_each'] : (isset($item['price']) ? $item['price'] : 0);
+
+			$items[] = [
+				'sku'      => $sku,
+				'quantity' => (int) $item['quantity'],
+				'price'    => round((float) $price, 2),
+				'type'     => (!$item['digital']) ? 'physical' : 'downloadable',
+				'name'     => isset($item['name']) ? $item['name'] : '',
+			];
 		}
 
 		$coupon_code = '';
@@ -52,7 +62,7 @@ class FraudLabsPro
 			'last_name'       => $basket['billing_address']['last_name'],
 			'email'           => $basket['billing_address']['email'],
 			'user_order_id'   => $basket['cart_order_id'],
-			'items'           => implode(',', $items),
+			'items'           => json_encode($items),
 			'coupon_code'     => $coupon_code,
 			'payment_gateway' => $basket['gateway'],
 			'payment_mode'    => $this->getPaymentMode($basket['gateway']),
@@ -60,7 +70,7 @@ class FraudLabsPro
 			'amount'          => $basket['total'],
 			'quantity'        => $quantity,
 			'source'          => 'CubeCart-' . CC_VERSION,
-			'source_version'  => '1.8.0',
+			'source_version'  => '1.9.0',
 		];
 
 		if (isset($basket['card_number'])) {
